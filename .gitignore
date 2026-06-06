@@ -1,0 +1,25 @@
+# Rust
+target/
+Cargo.lock
+*.exe
+*.so
+*.dll
+*.dylib
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp / build artifacts
+*.log
+*.tmp
+.tmp-*
+
+# Privacy: never commit local config with real paths
+.doc-gov/cache/
+.doc-gov/bindings/*.local.toml
