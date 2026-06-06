@@ -1,11 +1,11 @@
 pub mod init;
 pub mod status;
+pub mod new_doc;
+pub mod bind;
+pub mod diff;
+pub mod type_cmd;
+pub mod check;
+pub mod audit;
 
-// v0.1 step 6+ 添加更多命令
-// pub mod bind;
-// pub mod check;
-// pub mod audit;
-// pub mod diff;
-// pub mod new_doc;
-// pub mod type_cmd;
+// step 8 实现
 // pub mod install_hook;
