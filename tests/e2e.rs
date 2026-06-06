@@ -1,0 +1,384 @@
+//! E2E tests for doc-gov CLI
+//!
+//! 测试链路: init → new → bind → check → audit → status → diff
+//! 3 步负向测试 (v5.7.0): 合规 / 违规 / 修后
+//!
+//! 编译方式: cargo test --release
+
+use std::fs;
+use std::path::PathBuf;
+use std::process::Command;
+
+use tempfile::TempDir;
+
+fn doc_gov_bin() -> PathBuf {
+    // cargo test 跑时 test binary 在 target/release/deps/，主 binary 在 target/release/
+    let mut path = std::env::current_exe().expect("current_exe");
+    // 上溯 deps/ → release/
+    path.pop();
+    // 此时可能在 target/release/deps/，再 pop 一次到 target/release/
+    if path.ends_with("deps") {
+        path.pop();
+    }
+    let exe_name = if cfg!(windows) { "doc-gov.exe" } else { "doc-gov" };
+    path.push(exe_name);
+    path
+}
+
+fn run_doc_gov(cwd: &std::path::Path, args: &[&str]) -> std::process::Output {
+    Command::new(doc_gov_bin())
+        .args(args)
+        .current_dir(cwd)
+        .output()
+        .expect("failed to run doc-gov")
+}
+
+fn setup_git_repo(cwd: &std::path::Path) {
+    Command::new("git").arg("init").arg("-q").arg("-b").arg("main").arg(cwd).output().unwrap();
+    Command::new("git").arg("-C").arg(cwd).args(["config", "user.email", "t@t.com"]).output().unwrap();
+    Command::new("git").arg("-C").arg(cwd).args(["config", "user.name", "test"]).output().unwrap();
+}
+
+#[test]
+fn test_01_init_compliance() {
+    let tmp = TempDir::new().unwrap();
+    let out = run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    assert!(out.status.success(), "init should succeed: stderr={}", String::from_utf8_lossy(&out.stderr));
+
+    // 验证文件生成
+    assert!(tmp.path().join(".doc-gov").join("index.json").exists());
+    assert!(tmp.path().join(".doc-gov").join("config.toml").exists());
+    for level in &["l0", "l1", "l2", "l3"] {
+        assert!(tmp.path().join("docs").join(level).exists(), "docs/{level} should exist");
+    }
+}
+
+#[test]
+fn test_02_init_violation_duplicate() {
+    let tmp = TempDir::new().unwrap();
+    let out1 = run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    assert!(out1.status.success());
+
+    // 重复 init → 应失败 (G1 SSoT 拦截)
+    let out2 = run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    assert!(!out2.status.success(), "duplicate init should fail");
+    let stderr = String::from_utf8_lossy(&out2.stderr);
+    assert!(stderr.contains("index.json"), "error msg should mention index.json: {stderr}");
+}
+
+#[test]
+fn test_03_init_violation_recovery() {
+    let tmp = TempDir::new().unwrap();
+    let out1 = run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    assert!(out1.status.success());
+
+    // 修后：删除 .doc-gov/，再 init 应成功
+    fs::remove_dir_all(tmp.path().join(".doc-gov")).unwrap();
+    let out2 = run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    assert!(out2.status.success(), "recovered init should succeed: stderr={}", String::from_utf8_lossy(&out2.stderr));
+}
+
+#[test]
+fn test_10_new_compliance() {
+    let tmp = TempDir::new().unwrap();
+    let out = run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    assert!(out.status.success());
+
+    // new L3 spec
+    let out = run_doc_gov(tmp.path(), &["new", "withdraw", "--type", "spec", "--level", "L3"]);
+    assert!(out.status.success(), "new should succeed: stderr={}", String::from_utf8_lossy(&out.stderr));
+
+    // 验证文件 + index.json 登记
+    let doc_path = tmp.path().join("docs/l3/withdraw.md");
+    assert!(doc_path.exists(), "docs/l3/withdraw.md should exist");
+
+    let idx_content = fs::read_to_string(tmp.path().join(".doc-gov/index.json")).unwrap();
+    assert!(idx_content.contains("\"id\": \"withdraw\""));
+    assert!(idx_content.contains("\"type\": \"spec\""));
+    assert!(idx_content.contains("\"level\": \"L3\""));
+}
+
+#[test]
+fn test_11_new_violation_invalid_type() {
+    let tmp = TempDir::new().unwrap();
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+
+    let out = run_doc_gov(tmp.path(), &["new", "foo", "--type", "nonexistent", "--level", "L3"]);
+    assert!(!out.status.success(), "invalid type should fail");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("不存在的 type") || stderr.contains("nonexistent"));
+}
+
+#[test]
+fn test_12_new_violation_invalid_level() {
+    let tmp = TempDir::new().unwrap();
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+
+    let out = run_doc_gov(tmp.path(), &["new", "foo", "--type", "spec", "--level", "L9"]);
+    assert!(!out.status.success(), "invalid level should fail");
+}
+
+#[test]
+fn test_13_new_violation_duplicate_id() {
+    let tmp = TempDir::new().unwrap();
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+
+    let out1 = run_doc_gov(tmp.path(), &["new", "withdraw", "--type", "spec", "--level", "L3"]);
+    assert!(out1.status.success());
+
+    let out2 = run_doc_gov(tmp.path(), &["new", "withdraw", "--type", "spec", "--level", "L3"]);
+    assert!(!out2.status.success(), "duplicate id should fail");
+    let stderr = String::from_utf8_lossy(&out2.stderr);
+    assert!(stderr.contains("已存在"));
+}
+
+#[test]
+fn test_20_bind_compliance() {
+    let tmp = TempDir::new().unwrap();
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "withdraw", "--type", "spec", "--level", "L3"]);
+
+    let out = run_doc_gov(tmp.path(), &["bind", "withdraw", "src/payment/**/*.py"]);
+    assert!(out.status.success(), "bind should succeed");
+
+    // 验证 binding 文件 + index.json
+    assert!(tmp.path().join(".doc-gov/bindings/withdraw.toml").exists());
+    let idx = fs::read_to_string(tmp.path().join(".doc-gov/index.json")).unwrap();
+    assert!(idx.contains("src/payment/**/*.py"));
+}
+
+#[test]
+fn test_21_bind_duplicate_skip() {
+    let tmp = TempDir::new().unwrap();
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "withdraw", "--type", "spec", "--level", "L3"]);
+
+    run_doc_gov(tmp.path(), &["bind", "withdraw", "src/payment/**/*.py"]);
+    // 重复 bind → 跳过 (不报错)
+    let out = run_doc_gov(tmp.path(), &["bind", "withdraw", "src/payment/**/*.py"]);
+    assert!(out.status.success(), "duplicate bind should not error");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("已绑定") || stdout.contains("跳过"));
+}
+
+#[test]
+fn test_30_status_empty() {
+    let tmp = TempDir::new().unwrap();
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+
+    let out = run_doc_gov(tmp.path(), &["status"]);
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("尚未登记") || stdout.contains("总计: 0"));
+}
+
+#[test]
+fn test_31_status_with_docs() {
+    let tmp = TempDir::new().unwrap();
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "withdraw", "--type", "spec", "--level", "L3"]);
+    run_doc_gov(tmp.path(), &["new", "deposit", "--type", "api", "--level", "L2"]);
+
+    let out = run_doc_gov(tmp.path(), &["status"]);
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("withdraw"));
+    assert!(stdout.contains("deposit"));
+    assert!(stdout.contains("总计: 2"));
+}
+
+#[test]
+fn test_40_audit_all_pass() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "withdraw", "--type", "spec", "--level", "L3"]);
+
+    // 提交让 .doc-gov/ 和 docs/l3/withdraw.md 进入 git
+    Command::new("git").arg("-C").arg(tmp.path()).args(["add", "-A"]).output().unwrap();
+    Command::new("git").arg("-C").arg(tmp.path()).args(["commit", "-q", "-m", "init"]).output().unwrap();
+
+    let out = run_doc_gov(tmp.path(), &["audit"]);
+    assert!(out.status.success(), "clean audit should pass: stderr={}", String::from_utf8_lossy(&out.stderr));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("G1 SSoT"), "should show G1 gate");
+    assert!(stdout.contains("G2 原子化"), "should show G2 gate");
+    assert!(stdout.contains("G3"), "should show G3 gate");
+    assert!(stdout.contains("G4"), "should show G4 gate");
+    assert!(stdout.contains("✓ 审计通过") || stdout.contains("PASS"));
+}
+
+#[test]
+fn test_41_audit_g4_violation() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "withdraw", "--type", "spec", "--level", "L3"]);
+
+    Command::new("git").arg("-C").arg(tmp.path()).args(["add", "-A"]).output().unwrap();
+    Command::new("git").arg("-C").arg(tmp.path()).args(["commit", "-q", "-m", "init"]).output().unwrap();
+
+    // 构造 G4 违规：把 last_commit 改成 200 天前
+    let idx_path = tmp.path().join(".doc-gov/index.json");
+    let mut idx: serde_json::Value = serde_json::from_str(&fs::read_to_string(&idx_path).unwrap()).unwrap();
+    let old_date = chrono::Local::now().date_naive() - chrono::Duration::days(200);
+    idx["docs"][0]["last_commit"] = serde_json::Value::String(old_date.to_string());
+    idx["docs"][0]["state"] = serde_json::Value::String("active".to_string());
+    fs::write(&idx_path, serde_json::to_string_pretty(&idx).unwrap()).unwrap();
+
+    let out = run_doc_gov(tmp.path(), &["audit"]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    // G4 应报告过期 (lifespan=90d, age=200d)
+    assert!(stdout.contains("G4 生命周期"), "should show G4 gate");
+    assert!(stdout.contains("WARN") || stdout.contains("FAIL"), "G4 should report violation: {stdout}");
+    assert!(stdout.contains("withdraw"));
+}
+
+#[test]
+fn test_42_audit_g1_violation() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "withdraw", "--type", "spec", "--level", "L3"]);
+
+    Command::new("git").arg("-C").arg(tmp.path()).args(["add", "-A"]).output().unwrap();
+    Command::new("git").arg("-C").arg(tmp.path()).args(["commit", "-q", "-m", "init"]).output().unwrap();
+
+    // 构造 G1 违规：复制一份 entry
+    let idx_path = tmp.path().join(".doc-gov/index.json");
+    let mut idx: serde_json::Value = serde_json::from_str(&fs::read_to_string(&idx_path).unwrap()).unwrap();
+    let first = idx["docs"][0].clone();
+    if let Some(arr) = idx["docs"].as_array_mut() {
+        arr.push(first);
+    }
+    fs::write(&idx_path, serde_json::to_string_pretty(&idx).unwrap()).unwrap();
+
+    let out = run_doc_gov(tmp.path(), &["audit"]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("FAIL") && stdout.contains("重复"), "G1 should report duplicate ID");
+}
+
+#[test]
+fn test_50_audit_json_format() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+
+    Command::new("git").arg("-C").arg(tmp.path()).args(["add", "-A"]).output().unwrap();
+    Command::new("git").arg("-C").arg(tmp.path()).args(["commit", "-q", "-m", "init"]).output().unwrap();
+
+    let out = run_doc_gov(tmp.path(), &["audit", "--format", "json"]);
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("\"g1_ssot\""));
+    assert!(stdout.contains("\"g2_atomic\""));
+    assert!(stdout.contains("\"g3_sync\""));
+    assert!(stdout.contains("\"g4_lifecycle\""));
+}
+
+#[test]
+fn test_51_audit_md_format() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+
+    Command::new("git").arg("-C").arg(tmp.path()).args(["add", "-A"]).output().unwrap();
+    Command::new("git").arg("-C").arg(tmp.path()).args(["commit", "-q", "-m", "init"]).output().unwrap();
+
+    let out = run_doc_gov(tmp.path(), &["audit", "--format", "md"]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("# doc-gov audit 报告"));
+    assert!(stdout.contains("| G1 SSoT |"));
+    assert!(stdout.contains("| G2 原子化 |"));
+}
+
+#[test]
+fn test_60_type_list() {
+    let tmp = TempDir::new().unwrap();
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+
+    let out = run_doc_gov(tmp.path(), &["type", "list"]);
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    // 8 内置 type 应全列出
+    for ty in &["business-arch", "tech-arch", "plan", "spec", "api", "decision", "retrospective", "changelog"] {
+        assert!(stdout.contains(ty), "type list should include {ty}");
+    }
+    assert!(stdout.contains("plan") && stdout.contains("yes") || stdout.contains("signoff"));
+}
+
+#[test]
+fn test_70_install_hook_no_git() {
+    let tmp = TempDir::new().unwrap();
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+
+    // 无 git 仓库 → 应失败
+    let out = run_doc_gov(tmp.path(), &["install-hook"]);
+    assert!(!out.status.success());
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("不是 git 仓库") || stderr.contains("git"));
+}
+
+#[test]
+fn test_71_install_hook_compliance() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+
+    let out = run_doc_gov(tmp.path(), &["install-hook"]);
+    assert!(out.status.success(), "install-hook should succeed: stderr={}", String::from_utf8_lossy(&out.stderr));
+    assert!(tmp.path().join(".git/hooks/pre-commit").exists());
+}
+
+#[test]
+fn test_72_install_hook_duplicate() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["install-hook"]);
+
+    let out = run_doc_gov(tmp.path(), &["install-hook"]);
+    assert!(!out.status.success(), "duplicate install should fail");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("已存在"));
+}
+
+#[test]
+fn test_80_full_workflow() {
+    // 完整流程测试: init → new → bind → check → audit → status → diff
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+
+    let out = run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    assert!(out.status.success());
+
+    let out = run_doc_gov(tmp.path(), &["new", "withdraw", "--type", "spec", "--level", "L3"]);
+    assert!(out.status.success());
+
+    let out = run_doc_gov(tmp.path(), &["new", "main", "--type", "business-arch", "--level", "L1"]);
+    assert!(out.status.success());
+
+    let out = run_doc_gov(tmp.path(), &["bind", "withdraw", "src/**/*.py"]);
+    assert!(out.status.success());
+
+    let out = run_doc_gov(tmp.path(), &["status"]);
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("总计: 2"));
+
+    // 提交让 docs 进入 git
+    Command::new("git").arg("-C").arg(tmp.path()).args(["add", "-A"]).output().unwrap();
+    Command::new("git").arg("-C").arg(tmp.path()).args(["commit", "-q", "-m", "add docs"]).output().unwrap();
+
+    let out = run_doc_gov(tmp.path(), &["check"]);
+    assert!(out.status.success(), "check should pass: stderr={}", String::from_utf8_lossy(&out.stderr));
+
+    let out = run_doc_gov(tmp.path(), &["audit"]);
+    assert!(out.status.success(), "audit should pass: stderr={}", String::from_utf8_lossy(&out.stderr));
+
+    let out = run_doc_gov(tmp.path(), &["diff", "withdraw"]);
+    assert!(out.status.success(), "diff should succeed: stderr={}", String::from_utf8_lossy(&out.stderr));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("withdraw"));
+    assert!(stdout.contains("src/**/*.py"));
+}
