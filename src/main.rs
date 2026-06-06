@@ -87,6 +87,32 @@ enum Commands {
 
     /// 装 pre-commit hook
     InstallHook,
+
+    /// 一致性检查
+    Lint {
+        /// 只跑某个 check (naming/canonical/type-valid/level-valid/state-valid/last-commit/file-exists/cross-ref/orphan-doc/orphan-file)
+        #[arg(long)]
+        check: Option<String>,
+        /// 输出格式
+        #[arg(long, default_value = "text")]
+        format: String,
+        /// 检测到违规时提示自动修复命令
+        #[arg(long)]
+        auto_fix_hint: bool,
+    },
+
+    /// 自动修一致性违规
+    Fix {
+        /// 实际修改（默认 dry-run）
+        #[arg(long)]
+        confirm: bool,
+        /// 只修某个 check
+        #[arg(long)]
+        check: Option<String>,
+        /// 输出格式
+        #[arg(long, default_value = "text")]
+        format: String,
+    },
 }
 
 fn main() -> Result<()> {
@@ -125,6 +151,14 @@ fn main() -> Result<()> {
         }
         Commands::InstallHook => {
             commands::install_hook::run(&project_root)?;
+        }
+        Commands::Lint { check, format, auto_fix_hint } => {
+            commands::lint::run(&project_root, check.as_deref(), &format, auto_fix_hint)?;
+        }
+        Commands::Fix { confirm, check, format } => {
+            // v0.1.1 commit 4 实现
+            println!("doc-gov fix: 完整功能在 v0.1.1 commit 4 实现");
+            let _ = (confirm, check, format);
         }
     }
 
