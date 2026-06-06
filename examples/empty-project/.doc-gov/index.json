@@ -1,0 +1,27 @@
+{
+  "version": "1",
+  "docs": [
+    {
+      "id": "main",
+      "type": "business-arch",
+      "level": "L1",
+      "canonical": "docs/l1/main.md",
+      "state": "active",
+      "natural_lifespan": "180d",
+      "last_commit": "2026-06-06",
+      "related_code": [],
+      "related_docs": []
+    },
+    {
+      "id": "withdraw-spec",
+      "type": "spec",
+      "level": "L3",
+      "canonical": "docs/l3/withdraw-spec.md",
+      "state": "active",
+      "natural_lifespan": "90d",
+      "last_commit": "2026-06-06",
+      "related_code": ["src/payment/**/*.py"],
+      "related_docs": []
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+# doc-gov 项目级配置（示例）
+# 复制自 doc-maintenance-system/templates/.doc-gov/config.toml.template
+# 实际使用：在你的项目跑 `doc-gov init` 会自动生成
+
+version = "1"
+
+[load]
+template_dirs = [".doc-gov/templates"]
+
+# 8 内置 type (来自 skill defaults.toml)
+# 在这里覆盖 lifespan / fail_on / 默认 level
+# 示例：把 plan 从 30d 改为 45d
+# [types.plan]
+# natural_lifespan = "45d"
+
+# 4 门禁阈值覆盖
+# [gates.g2_atomic]
+# diff_threshold = 0.5  # 内置 0.6，更严格
+
+# NDD 协作（可选）
+# [ndd_integration]
+# auto_detect = true

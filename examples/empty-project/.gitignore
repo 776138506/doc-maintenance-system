@@ -1,0 +1,16 @@
+# Rust / Python / node 等构建产物
+target/
+__pycache__/
+*.pyc
+node_modules/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# doc-gov 本地缓存
+.doc-gov/cache/

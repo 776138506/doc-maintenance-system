@@ -1,0 +1,10 @@
+# doc-gov binding: withdraw-spec
+# 自动生成 by `doc-gov bind`，可手工编辑
+# 最后更新: 2026-06-06
+
+doc_id = "withdraw-spec"
+doc_canonical = "docs/l3/withdraw-spec.md"
+
+[[code_patterns]]
+glob = "src/payment/**/*.py"
+extract = "function_name"
