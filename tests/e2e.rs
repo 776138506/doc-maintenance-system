@@ -588,3 +588,203 @@ fn test_99_full_workflow_with_lint_fix() {
     // level-valid 现在应 PASS (level 修回 L2)
     assert!(stdout.contains("OK") || stdout.contains("PASS"), "level-valid should now pass: {stdout}");
 }
+
+// =================================================================
+// v0.1.2 events / log / context 测试
+// =================================================================
+
+#[test]
+fn test_a0_log_empty() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+
+    let out = run_doc_gov(tmp.path(), &["log"]);
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    // log 在 init 后会有 1 条 init 事件
+    assert!(stdout.contains("init") || stdout.contains("暂无"), "log should show init event or be empty");
+}
+
+#[test]
+fn test_a1_events_written_by_init_new_bind() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "L2-spec-test-feat", "--type", "spec", "--level", "L2"]);
+    run_doc_gov(tmp.path(), &["bind", "L2-spec-test-feat", "src/**/*.py"]);
+
+    let events_path = tmp.path().join(".doc-gov/events.jsonl");
+    assert!(events_path.exists(), "events.jsonl should exist");
+
+    let content = fs::read_to_string(&events_path).unwrap();
+    assert!(content.contains("\"event\":\"init\""), "should have init event");
+    assert!(content.contains("\"event\":\"doc_created\""), "should have doc_created event");
+    assert!(content.contains("\"event\":\"doc_bound\""), "should have doc_bound event");
+    assert!(content.contains("L2-spec-test-feat"));
+}
+
+#[test]
+fn test_a2_log_filter_by_type() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "L2-spec-test-feat", "--type", "spec", "--level", "L2"]);
+
+    let out = run_doc_gov(tmp.path(), &["log", "--type", "doc_created"]);
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("doc_created"));
+    assert!(!stdout.contains("init"), "should not show init events");
+}
+
+#[test]
+fn test_a3_log_filter_by_doc() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "L2-spec-test-feat", "--type", "spec", "--level", "L2"]);
+
+    let out = run_doc_gov(tmp.path(), &["log", "--doc", "L2-spec-test-feat"]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("L2-spec-test-feat"));
+}
+
+#[test]
+fn test_a4_log_json_format() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+
+    let out = run_doc_gov(tmp.path(), &["log", "--format", "json"]);
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("\"event\":\"init\""), "should be valid JSON with event field");
+}
+
+#[test]
+fn test_a5_index_schema_v2() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+
+    let idx_path = tmp.path().join(".doc-gov/index.json");
+    let content = fs::read_to_string(&idx_path).unwrap();
+    // v0.1.2 应该是 version=2
+    assert!(content.contains("\"version\": \"2\""), "should be v2 schema");
+    assert!(content.contains("\"modules\""));
+    assert!(content.contains("\"by_code_pattern\""));
+}
+
+#[test]
+fn test_a6_modules_auto_aggregate() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+
+    // 加 2 个 payment 文档 + 1 个 auth 文档
+    run_doc_gov(tmp.path(), &["new", "L1-arch-payment-overview", "--type", "business-arch", "--level", "L1"]);
+    run_doc_gov(tmp.path(), &["new", "L2-spec-payment-withdraw", "--type", "spec", "--level", "L2"]);
+    run_doc_gov(tmp.path(), &["new", "L3-api-auth-login", "--type", "api", "--level", "L3"]);
+
+    let idx_path = tmp.path().join(".doc-gov/index.json");
+    let idx: serde_json::Value = serde_json::from_str(&fs::read_to_string(&idx_path).unwrap()).unwrap();
+
+    let modules = &idx["modules"];
+    assert!(modules["payment"].is_object(), "payment module should exist");
+    assert_eq!(modules["payment"]["docs"].as_array().unwrap().len(), 2, "payment should have 2 docs");
+    assert!(modules["auth"].is_object(), "auth module should exist");
+    assert_eq!(modules["auth"]["docs"].as_array().unwrap().len(), 1, "auth should have 1 doc");
+}
+
+#[test]
+fn test_a7_by_code_pattern_reverse_index() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "L2-spec-payment-withdraw", "--type", "spec", "--level", "L2"]);
+    run_doc_gov(tmp.path(), &["bind", "L2-spec-payment-withdraw", "src/payment/**/*.py"]);
+
+    let idx_path = tmp.path().join(".doc-gov/index.json");
+    let idx: serde_json::Value = serde_json::from_str(&fs::read_to_string(&idx_path).unwrap()).unwrap();
+    let by_code = &idx["by_code_pattern"];
+    assert!(by_code["src/payment/**/*.py"].is_array(), "by_code_pattern entry should exist");
+    assert_eq!(by_code["src/payment/**/*.py"][0].as_str().unwrap(), "L2-spec-payment-withdraw");
+}
+
+#[test]
+fn test_a8_context_no_modules() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+
+    // 0 文档 → 无 module
+    let out = run_doc_gov(tmp.path(), &["context"]);
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("无 module") || stdout.contains("无文档"));
+}
+
+#[test]
+fn test_a9_context_with_module() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "L2-spec-payment-withdraw", "--type", "spec", "--level", "L2"]);
+
+    let out = run_doc_gov(tmp.path(), &["context", "payment"]);
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("AI 接手包"));
+    assert!(stdout.contains("# 模块: payment"));
+    assert!(stdout.contains("L2-spec-payment-withdraw"));
+    assert!(stdout.contains("核心文档"));
+    assert!(stdout.contains("AI 任务建议"));
+}
+
+#[test]
+fn test_b0_context_module_not_found() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "L2-spec-payment-withdraw", "--type", "spec", "--level", "L2"]);
+
+    let out = run_doc_gov(tmp.path(), &["context", "nonexistent"]);
+    assert!(!out.status.success(), "unknown module should fail");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("不存在"));
+}
+
+#[test]
+fn test_b1_v1_to_v2_compat() {
+    // 旧 v1 schema (无 modules 字段) 应能自动加载并升级到 v2
+    let tmp = TempDir::new().unwrap();
+    fs::create_dir_all(tmp.path().join(".doc-gov")).unwrap();
+    let v1_content = r#"{
+  "version": "1",
+  "docs": [
+    {
+      "id": "L1-arch-payment-old",
+      "type": "business-arch",
+      "level": "L1",
+      "canonical": "docs/l1/L1-arch-payment-old.md",
+      "state": "active",
+      "natural_lifespan": "180d",
+      "last_commit": "2026-06-06",
+      "related_code": []
+    }
+  ]
+}"#;
+    fs::write(tmp.path().join(".doc-gov/index.json"), v1_content).unwrap();
+
+    // 触发 load (通过 status 命令)
+    let out = run_doc_gov(tmp.path(), &["status"]);
+    assert!(out.status.success(), "v1 should still load: stderr={}", String::from_utf8_lossy(&out.stderr));
+
+    // 验证 v1 仍能 load 并 rebuild_views 后正常工作
+    let out = run_doc_gov(tmp.path(), &["status"]);
+    assert!(out.status.success(), "v1 should still load: stderr={}", String::from_utf8_lossy(&out.stderr));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("L1-arch-payment-old") || stdout.contains("总计: 1"),
+            "v1 docs should be visible in status: {stdout}");
+}
