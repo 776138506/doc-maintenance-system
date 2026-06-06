@@ -1,0 +1,50 @@
+# {module_name} 模块技术架构
+
+> 文档类型: tech-arch | 层级: L2 | 状态: draft
+> 父模块: {parent_module}
+> 关联代码: {related_code_count} 个绑定
+> 最后更新: {date} | natural_lifespan: 180d
+
+## 1. 模块职责
+
+{purpose}
+
+## 2. 模块结构
+
+```
+{module_name}/
+├── {subdir_1}/     # {subdir_1_purpose}
+├── {subdir_2}/     # {subdir_2_purpose}
+└── {subdir_3}/     # {subdir_3_purpose}
+```
+
+## 3. 模块接口
+
+| 接口 | 方向 | 描述 |
+|---|---|---|
+| {interface_1} | 提供/消费 | {desc} |
+| {interface_2} | 提供/消费 | {desc} |
+
+## 4. 数据流
+
+```
+[上游] → [{module_name}.entry] → [内部处理] → [{module_name}.exit] → [下游]
+```
+
+## 5. 错误处理
+
+| 错误码 | 含义 | 处理 |
+|---|---|---|
+| {code_1} | {meaning} | {handling} |
+| {code_2} | {meaning} | {handling} |
+
+## 6. 依赖
+
+- 内部: {internal_deps}
+- 外部: {external_deps}
+
+## 7. 修订历史
+
+| 日期 | 变更 | 作者 |
+|---|---|---|
+| {date} | 初始创建 | {author} |

@@ -1,0 +1,62 @@
+# ADR-{seq}: {decision_title}
+
+> 文档类型: decision | 层级: L1 | 状态: active
+> 关联代码: {related_code_count} 个绑定
+> 最后更新: {date} | natural_lifespan: permanent
+
+## 状态
+
+{status} — {status_date}
+
+- Proposed（提议中）
+- Accepted（已采纳）
+- Deprecated（已废弃）
+- Superseded by [ADR-{new_seq}]({new_path})
+
+## 背景
+
+{context_problem}
+
+## 评估的方案
+
+### 方案 A: {option_a}
+- 优势: {a_pros}
+- 劣势: {a_cons}
+
+### 方案 B: {option_b}
+- 优势: {b_pros}
+- 劣势: {b_cons}
+
+### 方案 C: {option_c}
+- 优势: {c_pros}
+- 劣势: {c_cons}
+
+## 决策
+
+我们选择 **{chosen_option}**，因为 {rationale}。
+
+## 后果
+
+### 正面
+- {positive_1}
+- {positive_2}
+
+### 负面
+- {negative_1}
+- {negative_2}
+
+### 中和/风险
+- {neutral_1}
+- {neutral_2}
+
+## 实施
+
+- 时间窗口: {impl_window}
+- 负责人: {owner}
+- 迁移路径: {migration_path}
+
+## 修订历史
+
+| 日期 | 变更 | 作者 |
+|---|---|---|
+| {date} | 初始创建 | {author} |

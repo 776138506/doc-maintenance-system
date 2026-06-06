@@ -1,0 +1,61 @@
+# {feature_name} 功能规范
+
+> 文档类型: spec | 层级: L3 | 状态: draft
+> 父模块: {module_name}
+> 父模块规范: [L2/{module}/spec](../L2/{module}/spec.md)
+> 关联代码: {related_code_count} 个绑定
+> 最后更新: {date} | natural_lifespan: 90d
+
+## 1. 功能目的（FR）
+
+{purpose}
+
+## 2. 非功能需求（NFR）
+
+- 性能: {perf_target}
+- 可靠性: {reliability_target}
+- 可维护性: {maintainability_target}
+
+## 3. 接口
+
+```
+{signature_or_endpoint}
+```
+
+参数:
+- `{param_1}`: {type} — {desc}
+- `{param_2}`: {type} — {desc}
+
+返回:
+- {return_desc}
+
+## 4. 数据契约
+
+```yaml
+{input_schema_field}: {type}
+{input_schema_field}: {type}
+```
+
+## 5. 错误码
+
+| 错误码 | 含义 | 触发 |
+|---|---|---|
+| {code_1} | {meaning} | {trigger} |
+
+## 6. 测试用例矩阵
+
+| TC | 输入 | 期望输出 | 实际输出 |
+|----|------|---------|---------|
+| TC-001 | {input} | {expect} | {actual} |
+| TC-002 | {input} | {expect} | {actual} |
+
+## 7. 关联文档
+
+- 上游: {upstream_doc}
+- 下游: {downstream_doc}
+
+## 8. 修订历史
+
+| 日期 | 变更 | 作者 |
+|---|---|---|
+| {date} | 初始创建 | {author} |

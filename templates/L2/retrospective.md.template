@@ -1,0 +1,33 @@
+# {module_name} 模块复盘
+
+> 文档类型: retrospective | 层级: L2 | 状态: draft
+> 关联代码: —
+> 最后更新: {date} | natural_lifespan: permanent
+
+## 1. 复盘范围
+
+{module_name} 模块在过去 {period} 内的开发活动。
+
+## 2. 模块内教训
+
+### 2.1 {pitfall_title}
+- 现象: {what}
+- 根因: {why}
+- 修复: {fix}
+- 防御: {prevention}
+
+## 3. 模块内有效做法
+
+1. {practice_1}
+2. {practice_2}
+
+## 4. 改进项
+
+- [ ] {improvement_1}
+- [ ] {improvement_2}
+
+## 5. 修订历史
+
+| 日期 | 变更 | 作者 |
+|---|---|---|
+| {date} | 初始创建 | {author} |

@@ -1,0 +1,34 @@
+# {feature_name} 功能计划
+
+> 文档类型: plan | 层级: L3 | 状态: draft
+> 父模块: {module_name}
+> 关联代码: —
+> 最后更新: {date} | natural_lifespan: 30d ⚠️
+> ⚠️ 过期必走人类签字（plan 强制规则）
+
+## 1. 功能目标
+
+{goal}
+
+## 2. 验收标准
+
+- [ ] {criterion_1}
+- [ ] {criterion_2}
+- [ ] 测试覆盖 ≥ {coverage}%
+- [ ] 关联文档同步更新（G3 门禁）
+
+## 3. 子任务
+
+- [ ] {subtask_1} — 估时: {est}
+- [ ] {subtask_2} — 估时: {est}
+- [ ] {subtask_3} — 估时: {est}
+
+## 4. 风险
+
+- {risk_1} → 缓解: {mitigation}
+
+## 5. 修订历史
+
+| 日期 | 变更 | 作者 |
+|---|---|---|
+| {date} | 初始创建 | {author} |

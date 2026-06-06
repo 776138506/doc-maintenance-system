@@ -1,0 +1,57 @@
+# {project_name} 技术架构
+
+> 文档类型: tech-arch | 层级: L1 | 状态: draft
+> 关联代码: {related_code_count} 个绑定
+> 最后更新: {date} | natural_lifespan: 180d
+
+## 1. 技术栈
+
+| 层 | 选型 | 版本 | 理由 |
+|---|---|---|---|
+| 语言 | {lang} | {ver} | {reason} |
+| 框架 | {framework} | {ver} | {reason} |
+| 数据 | {db} | {ver} | {reason} |
+| 部署 | {deploy} | {ver} | {reason} |
+
+## 2. 模块划分
+
+```
+project_root/
+├── {module_1}/          # {module_1_purpose}
+├── {module_2}/          # {module_2_purpose}
+└── {module_3}/          # {module_3_purpose}
+```
+
+## 3. 数据流
+
+```
+[客户端] → [API 网关] → [{service_1}] → [{service_2}] → [{db}]
+                                ↓
+                          [缓存层]
+```
+
+## 4. 错误处理链
+
+| 错误码域 | 范围 | 含义 |
+|---|---|---|
+| 1xxx | 输入/校验 | 用户错误，重试无效 |
+| 2xxx | 业务逻辑 | 流程冲突，按场景处理 |
+| 3xxx | 内部 | 重试 1-3 次后 fallback |
+| 4xxx | 外部依赖 | 降级 + requires_human |
+
+## 5. 可观测性
+
+- 日志: {log_strategy}
+- 指标: {metric_strategy}
+- 追踪: {trace_strategy}
+- 告警: {alert_strategy}
+
+## 6. 关键决策
+
+详见 [decision 文档]({related_decision_path})
+
+## 7. 修订历史
+
+| 日期 | 变更 | 作者 |
+|---|---|---|
+| {date} | 初始创建 | {author} |

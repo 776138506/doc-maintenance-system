@@ -1,0 +1,53 @@
+# {project_name} 项目复盘
+
+> 文档类型: retrospective | 层级: L1 | 状态: draft
+> 关联代码: —
+> 最后更新: {date} | natural_lifespan: permanent
+
+## 1. 复盘周期
+
+- 周期: {period}
+- 参与人: {participants}
+- 主持人: {facilitator}
+
+## 2. 目标达成度
+
+| 目标 | 实际 | 达成度 | 偏差原因 |
+|---|---|---|---|
+| {goal_1} | {actual_1} | {%} | {reason} |
+| {goal_2} | {actual_2} | {%} | {reason} |
+
+## 3. 关键教训（pitfall）
+
+### 3.1 {pitfall_1_title}
+- 现象: {what_happened}
+- 根因: {root_cause}
+- 修复: {fix}
+- 防御: {prevention}
+
+### 3.2 {pitfall_2_title}
+- 现象: {what_happened}
+- 根因: {root_cause}
+- 修复: {fix}
+- 防御: {prevention}
+
+## 4. 有效做法（keep doing）
+
+1. {good_practice_1}
+2. {good_practice_2}
+
+## 5. 待改进（stop doing / try next time）
+
+1. {bad_practice_1} → 改为 {new_practice}
+2. {bad_practice_2} → 改为 {new_practice}
+
+## 6. 下周期行动项
+
+- [ ] {action_1} — 负责人: {owner} — 截止: {due}
+- [ ] {action_2} — 负责人: {owner} — 截止: {due}
+
+## 7. 修订历史
+
+| 日期 | 变更 | 作者 |
+|---|---|---|
+| {date} | 初始创建 | {author} |

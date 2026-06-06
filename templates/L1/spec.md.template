@@ -1,0 +1,53 @@
+# {project_name} 项目规范
+
+> 文档类型: spec | 层级: L1 | 状态: draft
+> 关联代码: {related_code_count} 个绑定
+> 最后更新: {date} | natural_lifespan: 90d
+
+## 1. 命名约定
+
+| 类型 | 规则 | 示例 |
+|---|---|---|
+| 文件 | {file_rule} | {file_example} |
+| 函数 | {func_rule} | {func_example} |
+| 类 | {class_rule} | {class_example} |
+| 常量 | {const_rule} | {const_example} |
+
+## 2. 代码组织
+
+```
+project_root/
+├── {dir_1}/      # {purpose}
+├── {dir_2}/      # {purpose}
+└── {dir_3}/      # {purpose}
+```
+
+## 3. 错误处理
+
+- 错误传播: {error_propagation_rule}
+- 日志级别: {log_level_rule}
+- 重试策略: {retry_rule}
+
+## 4. 测试要求
+
+- 覆盖率门槛: {coverage_threshold}%
+- 单元测试: {unit_test_rule}
+- 集成测试: {integration_test_rule}
+
+## 5. 提交规范
+
+- commit 格式: {commit_format}
+- 分支命名: {branch_rule}
+- PR 流程: {pr_workflow}
+
+## 6. 文档规范
+
+- 文档必须随代码同步（G3 门禁）
+- L1/L2/L3 分层规范
+- 参见 [SKILL.md 5 支柱](../../SKILL.md)
+
+## 7. 修订历史
+
+| 日期 | 变更 | 作者 |
+|---|---|---|
+| {date} | 初始创建 | {author} |

@@ -1,0 +1,63 @@
+# {project_name} 业务架构
+
+> 文档类型: business-arch | 层级: L1 | 状态: draft
+> 关联代码: {related_code_count} 个绑定（详见 .doc-gov/bindings/）
+> 最后更新: {date} | natural_lifespan: 180d
+
+## 1. 产品定位
+
+### 1.1 一句话定义
+{one_line_purpose}
+
+### 1.2 对标/竞品
+- {competitor_1}: {differentiator}
+- {competitor_2}: {differentiator}
+
+### 1.3 不做什么
+- {exclusion_1}
+- {exclusion_2}
+
+## 2. 核心能力
+
+| 能力 | 优先级 | 验收指标 |
+|---|---|---|
+| {capability_1} | P0 | {metric_1} |
+| {capability_2} | P1 | {metric_2} |
+
+## 3. 业务原则
+
+1. {principle_1}
+2. {principle_2}
+3. {principle_3}
+
+## 4. KPI / 成功指标
+
+| 指标 | 当前值 | 目标值 | 测量方法 |
+|---|---|---|---|
+| {kpi_1} | — | {target} | {method} |
+| {kpi_2} | — | {target} | {method} |
+
+## 5. 典型用户流程
+
+### 5.1 {flow_name_1}
+```
+[用户] → [动作 A] → [系统响应 B] → [结果 C]
+```
+
+### 5.2 {flow_name_2}
+```
+[用户] → [动作 A] → [系统响应 B] → [结果 C]
+```
+
+## 6. 业务实体
+
+| 实体 | 描述 | 关键字段 |
+|---|---|---|
+| {entity_1} | {desc} | {fields} |
+| {entity_2} | {desc} | {fields} |
+
+## 7. 修订历史
+
+| 日期 | 变更 | 作者 |
+|---|---|---|
+| {date} | 初始创建 | {author} |

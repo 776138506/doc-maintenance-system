@@ -1,0 +1,63 @@
+# {feature_name} 功能接口
+
+> 文档类型: api | 层级: L3 | 状态: draft
+> 父模块: {module_name}
+> 关联代码: {related_code_count} 个绑定
+> 最后更新: {date} | natural_lifespan: 60d
+
+## 接口签名
+
+```
+{function_signature}
+```
+
+## 请求
+
+```json
+{
+  "{field_1}": "{type}",
+  "{field_2}": {type}
+}
+```
+
+## 响应（成功）
+
+```json
+{
+  "data": {
+    "{response_field}": "{type}"
+  }
+}
+```
+
+## 响应（错误）
+
+```json
+{
+  "error": {
+    "code": "{error_code}",
+    "message": "{message}"
+  }
+}
+```
+
+## 错误码
+
+| 错误码 | 含义 |
+|---|---|
+| {code_1} | {meaning} |
+| {code_2} | {meaning} |
+
+## 示例
+
+```bash
+curl -X {METHOD} {endpoint} \\
+  -H "Authorization: Bearer {token}" \\
+  -d '{json_payload}'
+```
+
+## 修订历史
+
+| 日期 | 变更 | 作者 |
+|---|---|---|
+| {date} | 初始创建 | {author} |

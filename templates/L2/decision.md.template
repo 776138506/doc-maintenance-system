@@ -1,0 +1,36 @@
+# ADR-{seq}: {module_name} {decision_title}
+
+> 文档类型: decision | 层级: L2 | 状态: active
+> 模块: {module_name}
+> 最后更新: {date} | natural_lifespan: permanent
+
+## 状态
+
+{status}
+
+## 背景（模块内）
+
+{context}
+
+## 方案
+
+| 方案 | 复杂度 | 兼容性 | 风险 |
+|---|---|---|---|
+| A: {option_a} | {complexity} | {compat} | {risk} |
+| B: {option_b} | {complexity} | {compat} | {risk} |
+| C: {option_c} | {complexity} | {compat} | {risk} |
+
+## 决策
+
+选择 **{chosen}**，因为 {reason}。
+
+## 后果
+
+- {consequence_1}
+- {consequence_2}
+
+## 修订历史
+
+| 日期 | 变更 | 作者 |
+|---|---|---|
+| {date} | 初始创建 | {author} |

@@ -1,0 +1,47 @@
+# {project_name} 变更日志
+
+> 文档类型: changelog | 层级: L1 | 状态: active
+> 关联代码: —
+> 最后更新: {date} | natural_lifespan: permanent
+
+格式基于 [Keep a Changelog](https://keepachangelog.com/)，版本号遵循 [语义化版本](https://semver.org/)。
+
+## [Unreleased]
+
+### 新增
+- {feature_1}
+- {feature_2}
+
+### 变更
+- {change_1}
+
+### 修复
+- {bug_fix_1}
+
+### 破坏性
+- ⚠️ {breaking_change_1} — 迁移指南: {migration_link}
+
+## [{prev_version}] - {prev_date}
+
+### 新增
+- {prev_feature}
+
+### 修复
+- {prev_fix}
+
+---
+
+## 历史归档
+
+<details>
+<summary>v0.x 及更早历史</summary>
+
+详见 `archive/changelog-archived-{year}.md`
+
+</details>
+
+## 修订历史
+
+| 日期 | 变更 | 作者 |
+|---|---|---|
+| {date} | 初始创建 | {author} |

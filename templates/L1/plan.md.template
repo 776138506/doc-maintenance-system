@@ -1,0 +1,49 @@
+# {project_name} 项目路线图
+
+> 文档类型: plan | 层级: L1 | 状态: draft
+> 关联代码: — | natural_lifespan: 30d ⚠️
+> 最后更新: {date} | ⚠️ 过期必走人类签字（plan 强制规则）
+
+## 1. 当前阶段
+
+- 阶段: {phase_name}
+- 目标: {goal}
+- 时间窗口: {start_date} → {end_date}
+
+## 2. 待办清单
+
+### P0（必须完成）
+- [ ] {task_1} — 负责人: {owner} — 验收: {acceptance}
+- [ ] {task_2} — 负责人: {owner} — 验收: {acceptance}
+
+### P1（重要）
+- [ ] {task_3} — 负责人: {owner} — 验收: {acceptance}
+
+### P2（锦上添花）
+- [ ] {task_4} — 负责人: {owner} — 验收: {acceptance}
+
+## 3. 风险与依赖
+
+| 风险/依赖 | 影响 | 缓解 |
+|---|---|---|
+| {risk_1} | {impact} | {mitigation} |
+| {dep_1} | {impact} | {mitigation} |
+
+## 4. 验收标准
+
+完成本阶段计划需满足：
+- [ ] 所有 P0 完成
+- [ ] 测试覆盖率 ≥ {coverage}%
+- [ ] 文档同步更新（G3 门禁通过）
+
+## 5. 续期说明
+
+本文档 30 天无 commit → 强制人类签字激活或废弃。续期方式：
+1. 更新本文档并 commit
+2. 或在 .doc-gov/index.json 中显式 `state: deprecated` + 理由
+
+## 6. 修订历史
+
+| 日期 | 变更 | 作者 |
+|---|---|---|
+| {date} | 初始创建 | {author} |

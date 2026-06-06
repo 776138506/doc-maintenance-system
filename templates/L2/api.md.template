@@ -1,0 +1,68 @@
+# {module_name} 模块接口文档
+
+> 文档类型: api | 层级: L2 | 状态: draft
+> 关联代码: {related_code_count} 个绑定
+> 最后更新: {date} | natural_lifespan: 60d
+
+## 1. 接口列表
+
+| 接口 | 方法 | 路径 | 描述 |
+|---|---|---|---|
+| {endpoint_1} | GET/POST/PUT/DELETE | {path} | {desc} |
+| {endpoint_2} | GET/POST/PUT/DELETE | {path} | {desc} |
+
+## 2. {endpoint_1} 详细
+
+### 2.1 请求
+```
+{METHOD} {path}
+Authorization: {auth_scheme}
+Content-Type: application/json
+
+{
+  "field_1": "value",
+  "field_2": 123
+}
+```
+
+### 2.2 响应（成功）
+```
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "data": { ... },
+  "meta": { "trace_id": "..." }
+}
+```
+
+### 2.3 响应（错误）
+```
+HTTP/1.1 4xx/5xx
+Content-Type: application/json
+
+{
+  "error": {
+    "code": "{error_code}",
+    "message": "{error_message}",
+    "details": { ... }
+  }
+}
+```
+
+### 2.4 错误码
+
+| 错误码 | HTTP | 含义 |
+|---|---|---|
+| {code_1} | 400 | {meaning} |
+| {code_2} | 401 | {meaning} |
+
+## 3. {endpoint_2} 详细
+
+（同上结构）
+
+## 4. 修订历史
+
+| 日期 | 变更 | 作者 |
+|---|---|---|
+| {date} | 初始创建 | {author} |
