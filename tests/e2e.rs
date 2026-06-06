@@ -382,3 +382,209 @@ fn test_80_full_workflow() {
     assert!(stdout.contains("withdraw"));
     assert!(stdout.contains("src/**/*.py"));
 }
+
+// =================================================================
+// v0.1.1 lint/fix 测试
+// =================================================================
+
+#[test]
+fn test_90_lint_empty() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+
+    // 干净空项目 → lint exit 0
+    let out = run_doc_gov(tmp.path(), &["lint"]);
+    assert!(out.status.success(), "empty lint should pass: stderr={}", String::from_utf8_lossy(&out.stderr));
+}
+
+#[test]
+fn test_91_lint_clean_with_valid_doc() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    // 创建合规 doc
+    let out = run_doc_gov(tmp.path(), &["new", "L3-spec-test-myfeat", "--type", "spec", "--level", "L3"]);
+    assert!(out.status.success(), "new with valid id should succeed: stderr={}", String::from_utf8_lossy(&out.stderr));
+
+    // lint 应有 A1 naming PASS
+    let out = run_doc_gov(tmp.path(), &["lint"]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("A1") || stdout.contains("naming"));
+}
+
+#[test]
+fn test_92_lint_type_violation() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "my-feat", "--type", "spec", "--level", "L3"]);
+
+    // 制造 type 违规
+    let idx_path = tmp.path().join(".doc-gov/index.json");
+    let mut idx: serde_json::Value = serde_json::from_str(&fs::read_to_string(&idx_path).unwrap()).unwrap();
+    idx["docs"][0]["type"] = serde_json::Value::String("specs".to_string());
+    fs::write(&idx_path, serde_json::to_string_pretty(&idx).unwrap()).unwrap();
+
+    // lint 应捕获
+    let out = run_doc_gov(tmp.path(), &["lint", "--check", "type-valid"]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("FAIL") || stdout.contains("error"), "should detect type violation");
+    assert!(stdout.contains("specs"));
+    assert!(stdout.contains("spec") && stdout.contains("你可能想"));  // 拼写提示
+}
+
+#[test]
+fn test_93_lint_level_violation() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "my-feat", "--type", "spec", "--level", "L3"]);
+
+    let idx_path = tmp.path().join(".doc-gov/index.json");
+    let mut idx: serde_json::Value = serde_json::from_str(&fs::read_to_string(&idx_path).unwrap()).unwrap();
+    idx["docs"][0]["level"] = serde_json::Value::String("L9".to_string());
+    fs::write(&idx_path, serde_json::to_string_pretty(&idx).unwrap()).unwrap();
+
+    let out = run_doc_gov(tmp.path(), &["lint", "--check", "level-valid"]);
+    assert!(!out.status.success(), "level L9 should fail lint");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("L9"));
+}
+
+#[test]
+fn test_94_lint_date_violation() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "my-feat", "--type", "spec", "--level", "L3"]);
+
+    let idx_path = tmp.path().join(".doc-gov/index.json");
+    let mut idx: serde_json::Value = serde_json::from_str(&fs::read_to_string(&idx_path).unwrap()).unwrap();
+    idx["docs"][0]["last_commit"] = serde_json::Value::String("2026/06/06".to_string());  // 错格式
+    fs::write(&idx_path, serde_json::to_string_pretty(&idx).unwrap()).unwrap();
+
+    let out = run_doc_gov(tmp.path(), &["lint", "--check", "last-commit"]);
+    assert!(!out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("2026/06/06") || stdout.contains("YYYY-MM-DD"));
+}
+
+#[test]
+fn test_95_lint_file_missing() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "my-feat", "--type", "spec", "--level", "L3"]);
+    // 删除文件但 index 仍登记
+    fs::remove_file(tmp.path().join("docs/l3/my-feat.md")).unwrap();
+
+    let out = run_doc_gov(tmp.path(), &["lint", "--check", "file-exists"]);
+    assert!(!out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("不存在") || stdout.contains("missing"));
+}
+
+#[test]
+fn test_96_lint_naming_violation() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "my-feat", "--type", "spec", "--level", "L3"]);
+
+    let out = run_doc_gov(tmp.path(), &["lint", "--check", "naming"]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("FAIL") || stdout.contains("error"));
+    assert!(stdout.contains("my-feat"));
+    assert!(stdout.contains("不符合规范") || stdout.contains("L{0-3}"));
+}
+
+#[test]
+fn test_97_fix_dryrun_no_change() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "my-feat", "--type", "spec", "--level", "L3"]);
+
+    let idx_path = tmp.path().join(".doc-gov/index.json");
+    let original = fs::read_to_string(&idx_path).unwrap();
+    let mut idx: serde_json::Value = serde_json::from_str(&original).unwrap();
+    idx["docs"][0]["type"] = serde_json::Value::String("specs".to_string());
+    idx["docs"][0]["level"] = serde_json::Value::String("L9".to_string());
+    idx["docs"][0]["last_commit"] = serde_json::Value::String("2026/06/06".to_string());
+    fs::write(&idx_path, serde_json::to_string_pretty(&idx).unwrap()).unwrap();
+
+    // dry-run (默认)
+    let out = run_doc_gov(tmp.path(), &["fix"]);
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("DRY-RUN"));
+
+    // 验证文件未变
+    let after = fs::read_to_string(&idx_path).unwrap();
+    assert!(after.contains("specs"), "dry-run should not modify type");
+    assert!(after.contains("L9"), "dry-run should not modify level");
+}
+
+#[test]
+fn test_98_fix_confirm_actually_changes() {
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "my-feat", "--type", "spec", "--level", "L3"]);
+
+    let idx_path = tmp.path().join(".doc-gov/index.json");
+    let mut idx: serde_json::Value = serde_json::from_str(&fs::read_to_string(&idx_path).unwrap()).unwrap();
+    idx["docs"][0]["type"] = serde_json::Value::String("specs".to_string());
+    idx["docs"][0]["level"] = serde_json::Value::String("L9".to_string());
+    idx["docs"][0]["state"] = serde_json::Value::String("weird".to_string());
+    idx["docs"][0]["last_commit"] = serde_json::Value::String("2026/06/06".to_string());
+    fs::write(&idx_path, serde_json::to_string_pretty(&idx).unwrap()).unwrap();
+
+    // confirm
+    let out = run_doc_gov(tmp.path(), &["fix", "--confirm"]);
+    assert!(out.status.success(), "fix --confirm should succeed: stderr={}", String::from_utf8_lossy(&out.stderr));
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("已应用"));
+
+    // 验证文件真改
+    let after = fs::read_to_string(&idx_path).unwrap();
+    assert!(after.contains("\"type\": \"spec\""), "type should be fixed");
+    assert!(after.contains("\"level\": \"L3\""), "level should be a valid one (B10 inferred from path): {after}");
+    assert!(after.contains("\"state\": \"draft\""), "state should fall back to draft");
+    assert!(after.contains("\"last_commit\": \"2026-06-06\""), "date should be normalized");
+}
+
+#[test]
+fn test_99_full_workflow_with_lint_fix() {
+    // init → new → 制造违规 → lint (失败) → fix (修复) → lint (通过)
+    let tmp = TempDir::new().unwrap();
+    setup_git_repo(tmp.path());
+    run_doc_gov(tmp.path(), &["init", "--minimal"]);
+    run_doc_gov(tmp.path(), &["new", "my-feat", "--type", "spec", "--level", "L3"]);
+
+    let idx_path = tmp.path().join(".doc-gov/index.json");
+    let mut idx: serde_json::Value = serde_json::from_str(&fs::read_to_string(&idx_path).unwrap()).unwrap();
+    idx["docs"][0]["type"] = serde_json::Value::String("specs".to_string());
+    idx["docs"][0]["level"] = serde_json::Value::String("L9".to_string());
+    fs::write(&idx_path, serde_json::to_string_pretty(&idx).unwrap()).unwrap();
+
+    // lint 失败
+    let out = run_doc_gov(tmp.path(), &["lint"]);
+    assert!(!out.status.success(), "should fail lint with violations");
+
+    // fix
+    let out = run_doc_gov(tmp.path(), &["fix", "--confirm"]);
+    assert!(out.status.success());
+
+    // lint 再跑（type/level 已修，但 A1 naming 和 B9 orphan 仍在）
+    let out = run_doc_gov(tmp.path(), &["lint", "--check", "type-valid"]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    // type-valid 现在应 PASS (type 修回 spec)
+    assert!(stdout.contains("OK") || stdout.contains("PASS"), "type-valid should now pass: {stdout}");
+
+    let out = run_doc_gov(tmp.path(), &["lint", "--check", "level-valid"]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    // level-valid 现在应 PASS (level 修回 L2)
+    assert!(stdout.contains("OK") || stdout.contains("PASS"), "level-valid should now pass: {stdout}");
+}
