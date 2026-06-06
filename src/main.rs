@@ -8,6 +8,7 @@ mod commands;
 mod config;
 mod gates;
 mod index;
+mod lint;
 
 #[derive(Parser, Debug)]
 #[command(name = "doc-gov")]
