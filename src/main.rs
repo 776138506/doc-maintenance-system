@@ -156,9 +156,12 @@ fn main() -> Result<()> {
             commands::lint::run(&project_root, check.as_deref(), &format, auto_fix_hint)?;
         }
         Commands::Fix { confirm, check, format } => {
-            // v0.1.1 commit 4 实现
-            println!("doc-gov fix: 完整功能在 v0.1.1 commit 4 实现");
-            let _ = (confirm, check, format);
+            let action = if confirm {
+                crate::commands::fix::FixAction::Confirm
+            } else {
+                crate::commands::fix::FixAction::DryRun
+            };
+            commands::fix::run(&project_root, check.as_deref(), action, &format)?;
         }
     }
 

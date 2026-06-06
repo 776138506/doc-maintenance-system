@@ -8,3 +8,4 @@ pub mod check;
 pub mod audit;
 pub mod install_hook;
 pub mod lint;
+pub mod fix;
