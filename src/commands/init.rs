@@ -61,7 +61,7 @@ pub fn run(project_root: &Path, minimal: bool, with_templates: bool) -> Result<(
             ),
         )?;
     }
-
+    // 6. 成功提示
     println!("{}", "✓ doc-gov init 完成".green().bold());
     println!("  生成:");
     println!("    {}", doc_gov_dir.display());
@@ -75,6 +75,12 @@ pub fn run(project_root: &Path, minimal: bool, with_templates: bool) -> Result<(
     println!("  1. 编辑 {}", config_dest.display());
     println!("  2. doc-gov new <id> --type spec --level L3");
     println!("  3. doc-gov install-hook");
+
+    // v0.1.2: 写 init 事件
+    let _ = crate::events::append(project_root, &crate::events::Event::Init {
+        ts: chrono::Utc::now(),
+        actor: "AI".to_string(),
+    });
 
     Ok(())
 }

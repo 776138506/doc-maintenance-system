@@ -56,5 +56,13 @@ pub fn run(project_root: &Path, doc_id: &str, code_glob: &str) -> Result<()> {
     println!("  - 删除绑定: 手动删除 .doc-gov/bindings/{doc_id}.toml 中对应 [[code_patterns]] 段");
     println!("  - 或: doc-gov status 看当前所有绑定");
 
+    // v0.1.2: 写 doc_bound 事件
+    let _ = crate::events::append(project_root, &crate::events::Event::DocBound {
+        ts: chrono::Utc::now(),
+        doc_id: doc_id.to_string(),
+        glob: code_glob.to_string(),
+        actor: "AI".to_string(),
+    });
+
     Ok(())
 }

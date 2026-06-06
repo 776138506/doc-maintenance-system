@@ -105,5 +105,12 @@ exit 0
     println!();
     println!("绕过: git commit --no-verify (不推荐)");
 
+    // v0.1.2: 写 hook_installed 事件
+    let _ = crate::events::append(project_root, &crate::events::Event::HookInstalled {
+        ts: chrono::Utc::now(),
+        path: hook_path.to_string_lossy().to_string(),
+        actor: "AI".to_string(),
+    });
+
     Ok(())
 }

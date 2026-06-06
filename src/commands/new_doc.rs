@@ -88,6 +88,15 @@ pub fn run(project_root: &Path, id: &str, doc_type: &str, level: &str) -> Result
     println!("  2. doc-gov bind {id} \"src/**/*.py\"  关联代码");
     println!("  3. git add . && git commit            触发 G3 同步门禁");
 
+    // v0.1.2: 写 doc_created 事件
+    let _ = crate::events::append(project_root, &crate::events::Event::DocCreated {
+        ts: chrono::Utc::now(),
+        doc_id: id.to_string(),
+        doc_type: doc_type.to_string(),
+        level: level.to_string(),
+        actor: "AI".to_string(),
+    });
+
     Ok(())
 }
 
