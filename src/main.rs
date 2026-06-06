@@ -120,10 +120,10 @@ enum Commands {
         /// 只看某 doc 的事件
         #[arg(long)]
         doc: Option<String>,
-        /// 只看某类型 (doc_created / doc_bound / doc_updated / doc_state_changed / gate_run / gate_passed / gate_violation / init / hook_installed)
+        /// 只看某类型
         #[arg(long)]
         r#type: Option<String>,
-        /// 时间过滤: 7d / 24h / 1w
+        /// 时间过滤
         #[arg(long)]
         since: Option<String>,
         /// 输出格式
@@ -132,6 +132,15 @@ enum Commands {
         /// 限制条数
         #[arg(long, default_value = "20")]
         limit: usize,
+    },
+
+    /// AI 接手包 (按 module)
+    Context {
+        /// 模块名 (省略则列所有 modules)
+        module: Option<String>,
+        /// 输出格式
+        #[arg(long, default_value = "text")]
+        format: String,
     },
 }
 
@@ -185,6 +194,9 @@ fn main() -> Result<()> {
         }
         Commands::Log { doc, r#type, since, format, limit } => {
             commands::log::run(&project_root, doc.as_deref(), r#type.as_deref(), since.as_deref(), &format, limit)?;
+        }
+        Commands::Context { module, format } => {
+            commands::context::run(&project_root, module.as_deref(), &format)?;
         }
     }
 
