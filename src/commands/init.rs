@@ -42,8 +42,10 @@ pub fn run(project_root: &Path, minimal: bool, with_templates: bool) -> Result<(
 
     // 4. 写空 index.json
     let idx = DocIndex {
-        version: "1".to_string(),
+        version: "2".to_string(),
         docs: vec![],
+        modules: std::collections::BTreeMap::new(),
+        by_code_pattern: std::collections::BTreeMap::new(),
     };
     idx.save(project_root)?;
 
