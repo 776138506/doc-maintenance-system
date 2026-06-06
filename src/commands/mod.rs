@@ -9,3 +9,4 @@ pub mod audit;
 pub mod install_hook;
 pub mod lint;
 pub mod fix;
+pub mod log;

@@ -6,6 +6,7 @@ use clap::{Parser, Subcommand};
 
 mod commands;
 mod config;
+mod events;
 mod gates;
 mod index;
 mod lint;
@@ -113,6 +114,25 @@ enum Commands {
         #[arg(long, default_value = "text")]
         format: String,
     },
+
+    /// 维护事件流
+    Log {
+        /// 只看某 doc 的事件
+        #[arg(long)]
+        doc: Option<String>,
+        /// 只看某类型 (doc_created / doc_bound / doc_updated / doc_state_changed / gate_run / gate_passed / gate_violation / init / hook_installed)
+        #[arg(long)]
+        r#type: Option<String>,
+        /// 时间过滤: 7d / 24h / 1w
+        #[arg(long)]
+        since: Option<String>,
+        /// 输出格式
+        #[arg(long, default_value = "text")]
+        format: String,
+        /// 限制条数
+        #[arg(long, default_value = "20")]
+        limit: usize,
+    },
 }
 
 fn main() -> Result<()> {
@@ -162,6 +182,9 @@ fn main() -> Result<()> {
                 crate::commands::fix::FixAction::DryRun
             };
             commands::fix::run(&project_root, check.as_deref(), action, &format)?;
+        }
+        Commands::Log { doc, r#type, since, format, limit } => {
+            commands::log::run(&project_root, doc.as_deref(), r#type.as_deref(), since.as_deref(), &format, limit)?;
         }
     }
 
