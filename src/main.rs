@@ -123,7 +123,7 @@ fn main() -> Result<()> {
             commands::type_cmd::run(&project_root, commands::type_cmd::TypeAction::parse(&action), name_opt)?;
         }
         Commands::InstallHook => {
-            println!("doc-gov install-hook: 完整功能在 step 8 实现");
+            commands::install_hook::run(&project_root)?;
         }
     }
 

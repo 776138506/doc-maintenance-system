@@ -6,6 +6,4 @@ pub mod diff;
 pub mod type_cmd;
 pub mod check;
 pub mod audit;
-
-// step 8 实现
-// pub mod install_hook;
+pub mod install_hook;
