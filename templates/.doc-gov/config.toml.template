@@ -1,0 +1,83 @@
+# doc-gov 项目级配置模板
+# 这是 init 命令复制到 <project>/.doc-gov/config.toml 的起点
+# 用户可编辑此文件覆盖内置默认（src/config/defaults.toml）
+# 加载链：内置 (skill 目录) → 项目级 (本文件) → 用户级 (~/.config/doc-gov/config.toml)
+# 后者覆盖前者
+
+version = "1"
+
+# ============================================================
+# 5 扩展点配置
+# ============================================================
+
+[load]
+# 扩展点 2: 项目级模板目录（可放自定义模板）
+# 内置模板：skill 目录的 templates/L{0,1,2,3}/
+# 项目级模板路径：.doc-gov/templates/
+template_dirs = [".doc-gov/templates"]
+
+# 扩展点 3: 代码模式（v0.1 简单 glob）
+# 如需添加新语言模式，复制 [[code_patterns]] 段即可
+# v0.2+ 将支持 LSP 智能绑定
+
+# ============================================================
+# Type 覆盖示例（取消注释以覆盖内置 8 type）
+# ============================================================
+
+# [types.plan]
+# natural_lifespan = "45d"  # 内置 30d，可改为 45d
+# force_human_signoff_on_skip = true
+
+# [types.spec]
+# natural_lifespan = "120d"  # 内置 90d，可改为 120d
+
+# ============================================================
+# 自定义 type 示例（v0.2+ 实现完整功能，v0.1 仅占位）
+# ============================================================
+
+# [types.custom-architecture-decision]
+# extends = "decision"
+# natural_lifespan = "permanent"
+# default_level = "L1"
+# template = ".doc-gov/templates/adr.md.template"
+
+# ============================================================
+# 4 门禁阈值覆盖
+# ============================================================
+
+# [gates.g2_atomic]
+# diff_threshold = 0.5  # 内置 0.6，更严格
+# fail_on = "block"
+
+# [gates.g3_sync]
+# check_staged_only = true  # 只检查 staged 文件
+# fail_on = "block"
+
+# [gates.g4_lifecycle]
+# plan_renewal_strict = false  # plan 超期只 warn
+# fail_on = "warn"
+
+# ============================================================
+# 代码模式（按项目技术栈调整）
+# ============================================================
+
+# [[code_patterns]]
+# name = "rust-traits"
+# glob = "**/*.rs"
+# extract = "trait_name"
+# enabled = true
+
+# [[code_patterns]]
+# name = "python-classes"
+# glob = "**/*.py"
+# extract = "class_name"
+# enabled = true
+
+# ============================================================
+# NDD 协作模式（如项目同时用 NDD）
+# ============================================================
+
+# [ndd_integration]
+# auto_detect = true
+# read_features_from = ".ndd/features/"
+# extract_related_docs = true

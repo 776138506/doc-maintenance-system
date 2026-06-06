@@ -1,0 +1,155 @@
+# doc-gov default configuration
+# 这是 skill 内置的默认配置，用户项目级的 .doc-gov/config.toml 可覆盖
+# 加载链：内置（本文件） → 项目级 (.doc-gov/config.toml) → 用户级 (~/.config/doc-gov/config.toml)
+# 后者覆盖前者
+
+version = "1"
+
+# ============================================================
+# 5 扩展点（v0.1 实现 3）
+# ============================================================
+
+[load]
+# 扩展点 2: 模板路径 — 项目级覆盖内置
+template_dirs = [".doc-gov/templates", "~/.config/doc-gov/templates"]
+# 加载顺序：项目级 templates 优先于内置 templates 目录
+
+# 扩展点 3: 代码模式 — 绑定时如何从代码中提取符号
+# 扩展点 1: type 注册 — 见 [types.*] 段
+# 扩展点 4/5: v0.2+ 押后
+
+# ============================================================
+# 8 内置 type（v0.1 锁死，v0.2 支持 extends 继承）
+# ============================================================
+
+[types.business-arch]
+description = "业务架构（产品定位/核心能力/业务原则/KPI）"
+natural_lifespan = "180d"
+default_level = "L1"
+template = "templates/L1/business-arch.md.template"
+gate_overrides = []
+
+[types.tech-arch]
+description = "技术架构（模块划分/数据流/错误链/可观测性）"
+natural_lifespan = "180d"
+default_level = "L1"
+template = "templates/L1/tech-arch.md.template"
+gate_overrides = []
+
+[types.plan]
+description = "路线图/任务/迭代计划/待办"
+natural_lifespan = "30d"
+default_level = "L2"
+template = "templates/L2/plan.md.template"
+gate_overrides = ["plan_must_be_renewed"]
+force_human_signoff_on_skip = true   # plan 跳过必填理由 + 人类签字
+
+[types.spec]
+description = "规范/规约（功能/数据契约/接口）"
+natural_lifespan = "90d"
+default_level = "L2"
+template = "templates/L2/spec.md.template"
+gate_overrides = []
+
+[types.api]
+description = "接口文档（请求/响应/错误码/认证）"
+natural_lifespan = "60d"
+default_level = "L2"
+template = "templates/L2/api.md.template"
+gate_overrides = []
+
+[types.decision]
+description = "ADR 决策记录（背景/方案/选择/后果）"
+natural_lifespan = "permanent"   # 永久
+default_level = "L2"
+template = "templates/L2/decision.md.template"
+gate_overrides = []
+
+[types.retrospective]
+description = "复盘/教训/坑点/失败模式"
+natural_lifespan = "permanent"
+default_level = "L2"
+template = "templates/L2/retrospective.md.template"
+gate_overrides = []
+
+[types.changelog]
+description = "变更日志（版本/特性/破坏性变更/迁移）"
+natural_lifespan = "permanent"
+default_level = "L1"
+template = "templates/L1/changelog.md.template"
+gate_overrides = []
+
+# ============================================================
+# 4 门禁阈值（可被项目级 config 覆盖）
+# ============================================================
+
+[gates.g1_ssot]
+# G1 SSoT 一致性
+description = "检查每个文档单元有唯一 canonical path，无重复"
+fail_on = "warn"   # warn | block
+
+[gates.g2_atomic]
+# G2 原子化变更 — 禁止全文件重写
+description = "git diff 比例 ≤ 60%，超则 block"
+diff_threshold = 0.6
+fail_on = "block"
+
+[gates.g3_sync]
+# G3 触发式同步 — docs mtime ≥ code commit
+description = "feature done → docs mtime 必须 ≥ code commit time"
+check_staged_only = false
+fail_on = "block"
+
+[gates.g4_lifecycle]
+# G4 生命周期 — 超期自动 deprecated
+description = "active 文档超 natural_lifespan 无 commit → warn 或 deprecated"
+plan_renewal_strict = true   # plan 超期 → 强制人类签字（不退默认）
+fail_on = "warn"
+
+# ============================================================
+# 代码模式（v0.1 简单 glob/AST，v0.2+ LSP）
+# ============================================================
+
+[[code_patterns]]
+name = "rust-functions"
+glob = "**/*.rs"
+extract = "fn_name"
+enabled = true
+
+[[code_patterns]]
+name = "python-functions"
+glob = "**/*.py"
+extract = "def_name"
+enabled = true
+
+[[code_patterns]]
+name = "typescript-functions"
+glob = "**/*.{ts,tsx,js,jsx}"
+extract = "function_name"
+enabled = true
+
+[[code_patterns]]
+name = "go-functions"
+glob = "**/*.go"
+extract = "func_name"
+enabled = true
+
+# ============================================================
+# AI 任务包协议字段（vibecoding 集成）
+# ============================================================
+
+[ai_task_protocol]
+required_fields = [
+  "related_docs",      # 关联文档 ID 列表
+  "docs_updated",      # 任务完成时更新的文档路径
+  "doc_type",          # 任务对应的 type
+  "doc_lifespan",      # 推导自 type
+]
+conditional_fields = [
+  { name = "docs_skip", trigger = "docs_updated 为空", required_reason = true },
+]
+human_signoff_required = [
+  "docs_skip 非空",
+  "plan 类型文档更新",
+  "G2 block 后强制 --force",
+]
