@@ -1,0 +1,33 @@
+[package]
+name = "doc-gov"
+version = "0.1.0"
+edition = "2021"
+description = "文档维护体系 CLI — 5 支柱 + 4 门禁 + 二维分形 (L 层级 × T 类型)"
+license = "MIT"
+authors = ["doc-gov Maintainer (AI)"]
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+anyhow = "1"
+chrono = { version = "0.4", features = ["serde"] }
+colored = "2"
+walkdir = "2"
+thiserror = "1"
+
+[dev-dependencies]
+tempfile = "3"
+assert_cmd = "2"
+predicates = "3"
+
+[[bin]]
+name = "doc-gov"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
+codegen-units = 1
